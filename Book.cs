@@ -6,6 +6,15 @@ using System.Threading.Tasks;
 
 namespace KaplatEx3_Server
 {
+    public enum Genre
+    {
+        SCI_FI,
+        NOVEL,
+        HISTORY,
+        MANGA,
+        ROMANCE,
+        PROFESSIONAL
+    }
     public class Book
     {
         public int id { get; set; }
@@ -13,6 +22,6 @@ namespace KaplatEx3_Server
         public string author { get; set; }
         public int year { get; set; }
         public int price { get; set; }
-        public List<string> genres { get; set; }
+        public List<Genre> genre { get; set; }
     }
 }
