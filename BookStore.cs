@@ -8,7 +8,7 @@ namespace KaplatEx3_Server
 {
     public class BookStore
     {
-        private List<Book> _inverntory = new List<Book>();
+        private List<Book> _inventory = new List<Book>();
         private int _nextId = 1; // Counter starts at 1
 
         public int AddBook(Book newBook)
@@ -27,7 +27,7 @@ namespace KaplatEx3_Server
             }
 
             newBook.id = _nextId; // Assign the ID to the newly added book
-            _inverntory.Add(newBook); // Add the book the the book store (list)
+            _inventory.Add(newBook); // Add the book the the book store (list)
 
             int assignedId = _nextId; 
             _nextId++; // Increment ID
@@ -36,7 +36,7 @@ namespace KaplatEx3_Server
 
         private bool IsTitleDuplicate(string title)
         {
-            foreach (Book b in _inverntory)
+            foreach (Book b in _inventory)
             {
                 if (b.title.Equals(title, StringComparison.OrdinalIgnoreCase))
                 {
