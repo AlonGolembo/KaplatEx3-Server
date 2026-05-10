@@ -26,6 +26,11 @@ namespace KaplatEx3_Server
                 return -2;
             }
 
+            if (!IsPricePositive(newBook.price))
+            {
+                return -3;
+            }
+
             newBook.id = _nextId; // Assign the ID to the newly added book
             _inventory.Add(newBook); // Add the book the the book store (list)
 
@@ -51,6 +56,11 @@ namespace KaplatEx3_Server
         {
             return 1940 <= year && year <= 2100;
             
+        }
+
+        private bool IsPricePositive(int price)
+        {
+            return price > 0;
         }
     }
 }
