@@ -21,7 +21,7 @@ namespace KaplatEx3_Server
             }
 
             // Check if the new books year is valid or not
-            if (IsYearValid(newBook.year))
+            if (!IsYearValid(newBook.year))
             {
                 return -2;
             }
