@@ -48,11 +48,15 @@ app.MapGet("/books/total", (
     [FromQuery(Name = "price-less-than")] int? plt,
     [FromQuery(Name = "year-bigger-than")] int? ybt,
     [FromQuery(Name = "year-less-than")] int? ylt,
-    [FromQuery(Name = "genres")] string? genresStr,
+    [FromQuery(Name = "genres")] string? genres,
     BookStore store) =>
 {
-    // 1. Logic to parse genresStr (The CSV Challenge)
-    // ...
+    var parsedGenres = Utils.ParseGenres(genres);
+
+    if (parsedGenres == null && !string.IsNullOrEmpty(genres))
+    {
+        return Results.BadRequest(new { errorMessage = "Invalid genre provided" });
+    }
 
     // 2. Get the filtered count from your BookStore logic
     List<Book> filteredBokks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
