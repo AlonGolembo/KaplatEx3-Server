@@ -13,12 +13,44 @@ namespace KaplatEx3_Server
 
         public int AddBook(Book newBook)
         {
+
+            // Check if the new books title already exists
+            if (IsTitleDuplicate(newBook.title))
+            {
+                return -1;
+            }
+
+            // Check if the new books year is valid or not
+            if (IsYearValid(newBook.year))
+            {
+                return -2;
+            }
+
             newBook.id = _nextId; // Assign the ID to the newly added book
             _inverntory.Add(newBook); // Add the book the the book store (list)
 
             int assignedId = _nextId; 
             _nextId++; // Increment ID
             return assignedId; // Return the assigned ID
+        }
+
+        private bool IsTitleDuplicate(string title)
+        {
+            foreach (Book b in _inverntory)
+            {
+                if (b.title.Equals(title, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true; // Title is duplicated
+                }
+            }
+            
+            return false; // Title isn't duplicated
+        }
+
+        private bool IsYearValid(int year)
+        {
+            return 1940 <= year && year <= 2100;
+            
         }
     }
 }

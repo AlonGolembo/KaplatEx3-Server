@@ -22,6 +22,6 @@ namespace KaplatEx3_Server
         public string author { get; set; }
         public int year { get; set; }
         public int price { get; set; }
-        public List<Genre> genre { get; set; }
+        public List<Genre> genres { get; set; }
     }
 }
