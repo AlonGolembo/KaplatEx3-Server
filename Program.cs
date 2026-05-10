@@ -1,25 +1,15 @@
 ﻿using KaplatEx3_Server;
-using System;
-using System.Threading.Tasks;
 
-namespace KaplatEx2_Client
-{
-    class Program
-    {
-        static async Task Main(string[] args)
-        {
-            Console.WriteLine("Hello! This is a server console!\n");
+var builder = WebApplication.CreateBuilder(args);
 
-            Book book = new Book();
-            List<Genre> myGenres = new List<Genre>();
-            myGenres.Add(Genre.PROFESSIONAL);
-            myGenres.Add(Genre.NOVEL);
+builder.WebHost.UseUrls("http://localhost:8574");
 
-            book.genre = myGenres;
-            foreach (Genre g in book.genre)
-            {
-                Console.WriteLine(g);
-            }
-        }
-    }
-}
+builder.Services.AddSingleton<BookStore>();
+
+var app = builder.Build();
+
+// --- ENDPOINTS ---
+
+app.MapGet("/books/health", () => "OK"); // Health Check: Returns the string OK (not JSON)
+
+app.Run();
