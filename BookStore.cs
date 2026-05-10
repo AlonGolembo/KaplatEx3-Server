@@ -62,5 +62,47 @@ namespace KaplatEx3_Server
         {
             return price > 0;
         }
+
+        // Filter books method for GET
+        public List<Book> GetFilteredBooks(string? author, int? priceBiggerThan, int? priceLessThan, int? yearBiggerThan, int? yearLessThan, List<Genre>? genres)
+        {
+            IEnumerable<Book> query = _inventory; // Start with the full inventory
+
+            if (!string.IsNullOrEmpty(author)) // Filter by Author(Full and case -insensitive)
+            {
+                query = query.Where(b => b.author.Equals(author, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Filter by Price (>= and <=)
+            if (priceBiggerThan.HasValue) 
+            {
+                query = query.Where(b => b.price >= priceBiggerThan.Value);
+            }
+
+            if (priceLessThan.HasValue)
+            {
+                query = query.Where(b => b.price <= priceLessThan.Value);
+            }
+
+            // Filter by Year (>= and <=)
+            if (yearBiggerThan.HasValue)
+            {
+                query = query.Where(b => b.year >= yearBiggerThan.Value);
+            }
+
+            if (yearLessThan.HasValue)
+            {
+                query = query.Where(b => b.year <= yearLessThan.Value);
+            }
+
+            // Filter by Genres (Check if book has ANY of the given genres)
+            if (genres!=null && genres.Any())
+            {
+                query = query.Where(b => b.genres.Any(bg => genres.Contains(bg)));
+            }
+
+            // Sorting: Always sort by title ascending, case-insensitive
+            return query.OrderBy(b => b.title, StringComparer.OrdinalIgnoreCase).ToList();
+        }
     }
 }

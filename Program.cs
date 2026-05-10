@@ -1,4 +1,5 @@
 ﻿using KaplatEx3_Server;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,8 +15,10 @@ var app = builder.Build();
 
 // --- ENDPOINTS ---
 
+// Health end point
 app.MapGet("/books/health", () => "OK"); // Health Check: Returns the string OK (not JSON)
 
+// Create new book endpoint
 app.MapPost("/book", (Book newBook, BookStore store) =>
 {
     int resultId = store.AddBook(newBook);
@@ -36,6 +39,27 @@ app.MapPost("/book", (Book newBook, BookStore store) =>
     }
 
     return Results.Ok(new { result = resultId });
+});
+
+// Get total books endpoint
+app.MapGet("/books/total", (
+    [FromQuery(Name = "author")] string? author,
+    [FromQuery(Name = "price-bigger-than")] int? pbt,
+    [FromQuery(Name = "price-less-than")] int? plt,
+    [FromQuery(Name = "year-bigger-than")] int? ybt,
+    [FromQuery(Name = "year-less-than")] int? ylt,
+    [FromQuery(Name = "genres")] string? genresStr,
+    BookStore store) =>
+{
+    // 1. Logic to parse genresStr (The CSV Challenge)
+    // ...
+
+    // 2. Get the filtered count from your BookStore logic
+    List<Book> filteredBokks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
+    int filteredBooksCount = filteredBokks.Count();
+
+    // 3. Return the count in the required result envelope
+    return Results.Ok(new { result = filteredBooksCount });
 });
 
 app.Run();
