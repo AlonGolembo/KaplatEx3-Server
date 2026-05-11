@@ -18,7 +18,7 @@ var app = builder.Build();
 // Health end point
 app.MapGet("/books/health", () => "OK"); // Health Check: Returns the string OK (not JSON)
 
-// Create new book endpoint
+// Create new book endpoint (POST)
 app.MapPost("/book", (Book newBook, BookStore store) =>
 {
     int resultId = store.AddBook(newBook);
@@ -41,7 +41,7 @@ app.MapPost("/book", (Book newBook, BookStore store) =>
     return Results.Ok(new { result = resultId });
 });
 
-// Get total books endpoint
+// GET total books endpoint
 app.MapGet("/books/total", (
     [FromQuery(Name = "author")] string? author,
     [FromQuery(Name = "price-bigger-than")] int? pbt,
@@ -59,11 +59,36 @@ app.MapGet("/books/total", (
     }
 
     // 2. Get the filtered count from your BookStore logic
-    List<Book> filteredBokks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
-    int filteredBooksCount = filteredBokks.Count();
+    List<Book> filteredBooks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
+    int filteredBooksCount = filteredBooks.Count();
 
     // 3. Return the count in the required result envelope
     return Results.Ok(new { result = filteredBooksCount });
+});
+
+// GET books data endpoint
+app.MapGet("/books", (
+    [FromQuery(Name = "author")] string? author,
+    [FromQuery(Name = "price-bigger-than")] int? pbt,
+    [FromQuery(Name = "price-less-than")] int? plt,
+    [FromQuery(Name = "year-bigger-than")] int? ybt,
+    [FromQuery(Name = "year-less-than")] int? ylt,
+    [FromQuery(Name = "genres")] string? genres,
+    BookStore store) =>
+{
+    var parsedGenres = Utils.ParseGenres(genres);
+
+    if (parsedGenres == null && !string.IsNullOrEmpty(genres))
+    {
+        return Results.BadRequest(new { errorMessage = "Invalid genre provided" });
+    }
+
+    // 2. Get the filtered count from your BookStore logic
+    List<Book> filteredBooks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
+    //int filteredBooksCount = filteredBokks.Count();
+
+    // 3. Return the count in the required result envelope
+    return Results.Ok(filteredBooks);
 });
 
 app.Run();
