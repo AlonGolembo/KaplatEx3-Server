@@ -109,7 +109,7 @@ namespace KaplatEx3_Server
             return _inventory.FirstOrDefault(b => b.id == id);
         }
 
-        public int UpdateBookPrice(int id, int newPrice)
+        public int UpdateBookPrice (int id, int newPrice)
         {
             var book = _inventory.FirstOrDefault(b => b.id == id);
 
@@ -126,6 +126,20 @@ namespace KaplatEx3_Server
             book.price = newPrice;
 
             return oldPrice;
+        }
+
+        public int DeleteBookFromInventory(int id)
+        {
+            var book = _inventory.FirstOrDefault(b => b.id == id);
+
+            if(book == null)
+            {
+                return -1;
+            }
+
+            _inventory.Remove(book);
+
+            return _inventory.Count;
         }
     }
 }

@@ -89,7 +89,7 @@ app.MapGet("/books", (
     //int filteredBooksCount = filteredBokks.Count();
 
     // 3. Return the count in the required result envelope
-    return Results.Ok(filteredBooks);
+    return Results.Ok(new { result = filteredBooks });
 });
 
 // GET single book data endpoint
@@ -104,7 +104,7 @@ app.MapGet("/book", (int id, BookStore store) =>
     }
 
     // Success: Returns the book object directly as JSON
-    return Results.Ok(book);
+    return Results.Ok(new { result = book });
 });
 
 app.MapPut("/book", (int id, int price, BookStore store) =>
@@ -122,6 +122,18 @@ app.MapPut("/book", (int id, int price, BookStore store) =>
     }
 
     return Results.Ok(new { result = oldPrice });
+});
+
+app.MapDelete("/book", (int id, BookStore store) =>
+{
+    int remainingCount = store.DeleteBookFromInventory(id);
+
+    if (remainingCount == -1)
+    {
+        return Results.NotFound(new { errorMessage = $"Error: no such book with id {id}" });
+    }
+
+    return Results.Ok(new { result = remainingCount });
 });
 
 app.Run();
