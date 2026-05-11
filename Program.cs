@@ -1,5 +1,6 @@
 ﻿using KaplatEx3_Server;
 using Microsoft.AspNetCore.Mvc;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -89,6 +90,21 @@ app.MapGet("/books", (
 
     // 3. Return the count in the required result envelope
     return Results.Ok(filteredBooks);
+});
+
+// GET single book data endpoint
+app.MapGet("/book", (int id, BookStore store) =>
+{
+    var book = store.GetBookById(id);
+
+    // In case the book id doesn't exist
+    if (book == null)
+    {
+        return Results.NotFound(new { errorMessage = $"Error: no such Book with id {id}" });
+    }
+
+    // Success: Returns the book object directly as JSON
+    return Results.Ok(book);
 });
 
 app.Run();
