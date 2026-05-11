@@ -107,4 +107,21 @@ app.MapGet("/book", (int id, BookStore store) =>
     return Results.Ok(book);
 });
 
+app.MapPut("/book", (int id, int price, BookStore store) =>
+{
+    int oldPrice = store.UpdateBookPrice(id, price);
+
+    if (oldPrice == -1)
+    {
+        return Results.NotFound(new { errorMessage = $"Error: no such Book with id {id}" });
+    }
+
+    if (oldPrice == -2)
+    {
+        return Results.Conflict(new { errorMessage = $"Error: price update for Book {id} must be a positive integer" });
+    }
+
+    return Results.Ok(new { result = oldPrice });
+});
+
 app.Run();

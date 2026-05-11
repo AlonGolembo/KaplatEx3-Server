@@ -104,5 +104,28 @@ namespace KaplatEx3_Server
             // Sorting: Always sort by title ascending, case-insensitive
             return query.OrderBy(b => b.title, StringComparer.OrdinalIgnoreCase).ToList();
         }
+        public Book? GetBookById (int id)
+        {
+            return _inventory.FirstOrDefault(b => b.id == id);
+        }
+
+        public int UpdateBookPrice(int id, int newPrice)
+        {
+            var book = _inventory.FirstOrDefault(b => b.id == id);
+
+            if(book == null)
+            {
+                return -1;
+            }
+
+            if (newPrice <= 0)
+            {
+                return -2;
+            }
+            var oldPrice = book.price;
+            book.price = newPrice;
+
+            return oldPrice;
+        }
     }
 }
