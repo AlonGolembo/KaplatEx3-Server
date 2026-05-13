@@ -98,7 +98,8 @@ namespace KaplatEx3_Server
             // Filter by Genres (Check if book has ANY of the given genres)
             if (genres!=null && genres.Any())
             {
-                query = query.Where(b => b.genres.Any(bg => genres.Contains(bg)));
+                var genreSet = new HashSet<Genre>(genres);
+                query = query.Where(b => genres.All(g => b.genres.Contains(g)));
             }
 
             // Sorting: Always sort by title ascending, case-insensitive
