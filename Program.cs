@@ -4,6 +4,8 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.ClearProviders();
+
 LogManager.Initialize();
 
 builder.WebHost.ConfigureKestrel(options =>
@@ -29,24 +31,60 @@ app.MapGet("/books/health", () => "OK"); // Health Check: Returns the string OK 
 // Create new book endpoint (POST)
 app.MapPost("/book", (Book newBook, BookStore store) =>
 {
-    int resultId = store.AddBook(newBook);
+    int reqNum = LogManager.IncrementRequestCounter();
+    var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+    string reqInfo = LogManager.FormatLogLine("INFO", $"Incoming request | #{reqNum} | resource: /book | HTTP Verb POST", reqNum);
+    LogManager.RequestLogger.Information(reqInfo);
 
-    if (resultId == -1)
+    try
     {
-        return Results.Conflict(new { errorMessage = $"Error: Book with the title [{newBook.title}] already exists in the system" });
-    }
+        int bookNumberBefore = store.GetTotalBookCount();
+        int assignedId = store.GetNextId();
+        
+        int resultId = store.AddBook(newBook);
 
-    if (resultId == -2)
+        if (resultId == -1)
+        {
+            string errorText = $"Error: Book with the title [{newBook.title}] already exists in the system";
+            string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
+            LogManager.BooksLogger.Error(errorLog); // Log to books-logger at ERROR level
+
+            return Results.Conflict(new { errorMessage = $"Error: Book with the title [{newBook.title}] already exists in the system" });
+        }
+
+        if (resultId == -2)
+        {
+            string errorText = $"Error: Can’t create new Book that its year [{newBook.year}] is not in the accepted range [1940 -> 2100]";
+            string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
+            LogManager.BooksLogger.Error(errorLog);
+
+            return Results.Conflict(new { errorMessage = $"Error: Can’t create new Book that its year [{newBook.year}] is not in the accepted range [1940 -> 2100]" });
+        }
+
+        if (resultId == -3)
+        {
+            string errorText = $"Error: Can’t create new Book with negative price";
+            string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
+            LogManager.BooksLogger.Error(errorLog);
+
+            return Results.Conflict(new { errorMessage = $"Error: Can’t create new Book with negative price" });
+        }
+
+        string bookInfo = LogManager.FormatLogLine("INFO", $"Creating new Book with Title [{newBook.title}]", reqNum);
+        LogManager.BooksLogger.Information(bookInfo);
+
+        string bookDebug = LogManager.FormatLogLine("DEBUG", $"Currently there are {bookNumberBefore} Books in the system. New Book will be assigned with id {assignedId}", reqNum);
+        LogManager.BooksLogger.Debug(bookDebug);
+
+        return Results.Ok(new { result = resultId });
+    }
+    finally
     {
-        return Results.Conflict(new { errorMessage = $"Error: Can’t create new Book that its year [{newBook.year}] is not in the accepted range [1940 -> 2100]" });
+        stopwatch.Stop();
+        string reqDebug = LogManager.FormatLogLine("DEBUG", $"request #{reqNum} duration: {stopwatch.ElapsedMilliseconds}ms", reqNum);
+        LogManager.RequestLogger.Debug(reqDebug);
     }
-
-    if (resultId == -3)
-    {
-        return Results.Conflict(new { errorMessage = $"Error: Can’t create new Book with negative price" });
-    }
-
-    return Results.Ok(new { result = resultId });
+    
 });
 
 // GET total books endpoint

@@ -142,5 +142,15 @@ namespace KaplatEx3_Server
 
             return _inventory.Count;
         }
+
+        public int GetTotalBookCount()
+        {
+            return this._inventory.Count;
+        }
+
+        internal int GetNextId()
+        {
+            return this._nextId;
+        }
     }
 }
