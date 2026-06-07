@@ -1,5 +1,6 @@
 ﻿using KaplatEx3_Server;
 using Microsoft.AspNetCore.Mvc;
+using System.Xml.Linq;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -45,29 +46,30 @@ app.MapPost("/book", (Book newBook, BookStore store) =>
 
         if (resultId == -1)
         {
-            string errorText = $"Error: Book with the title [{newBook.title}] already exists in the system";
+            string errorText = $"Book with the title [{newBook.title}] already exists in the system";
             string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
             LogManager.BooksLogger.Error(errorLog); // Log to books-logger at ERROR level
 
-            return Results.Conflict(new { errorMessage = $"Error: Book with the title [{newBook.title}] already exists in the system" });
+            return Results.Conflict(new { errorMessage = errorText });
         }
 
         if (resultId == -2)
         {
-            string errorText = $"Error: Can’t create new Book that its year [{newBook.year}] is not in the accepted range [1940 -> 2100]";
+            string errorText = $"Can’t create new Book that its year [{newBook.year}] is not in the accepted range [1940 -> 2100]";
             string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
             LogManager.BooksLogger.Error(errorLog);
 
-            return Results.Conflict(new { errorMessage = $"Error: Can’t create new Book that its year [{newBook.year}] is not in the accepted range [1940 -> 2100]" });
+            return Results.Conflict(new { errorMessage = errorText });
         }
 
         if (resultId == -3)
         {
-            string errorText = $"Error: Can’t create new Book with negative price";
+            string errorText = $"Can’t create new Book with negative price";
             string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
             LogManager.BooksLogger.Error(errorLog);
 
-            return Results.Conflict(new { errorMessage = $"Error: Can’t create new Book with negative price" });
+            return Results.Conflict(new { errorMessage = errorText });
+
         }
 
         string bookInfo = LogManager.FormatLogLine("INFO", $"Creating new Book with Title [{newBook.title}]", reqNum);
@@ -182,7 +184,7 @@ app.MapDelete("/book", (int id, BookStore store) =>
 });
 
 // GET /logs/level
-app.MapGet("/logs/level", (string loggerName) =>
+app.MapGet("/logs/level", ([FromQuery(Name = "logger-name")] string loggerName) =>
 {
     if (loggerName == "request-logger")
     {
@@ -198,7 +200,9 @@ app.MapGet("/logs/level", (string loggerName) =>
 });
 
 // PUT /logs/level
-app.MapPut("/logs/level", (string loggerName, string loggerLevel) =>
+app.MapPut("/logs/level", (
+    [FromQuery(Name = "logger-name")] string loggerName,
+    [FromQuery(Name = "logger-level")] string loggerLevel) =>
 {
     // Validate and parse the incoming level string
     if (!Enum.TryParse<Serilog.Events.LogEventLevel>(loggerLevel, true, out var parsedLevel))
