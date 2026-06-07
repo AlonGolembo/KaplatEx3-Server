@@ -4,6 +4,13 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 var builder = WebApplication.CreateBuilder(args);
 
+LogManager.Initialize();
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ListenLocalhost(8574);
+});
+
 builder.WebHost.UseUrls("http://localhost:8574");
 
 builder.Services.AddSingleton<BookStore>();
@@ -134,6 +141,44 @@ app.MapDelete("/book", (int id, BookStore store) =>
     }
 
     return Results.Ok(new { result = remainingCount });
+});
+
+// GET /logs/level
+app.MapGet("/logs/level", (string loggerName) =>
+{
+    if (loggerName == "request-logger")
+    {
+        return Results.Ok(LogManager.RequestLevelSwitch.MinimumLevel.ToString().ToUpper());
+    }
+    if (loggerName == "books-logger")
+    {
+        return Results.Ok(LogManager.BooksLevelSwitch.MinimumLevel.ToString().ToUpper());
+    }
+
+    // Return 400 Bad Request if the logger name is invalid
+    return Results.Text("Invalid logger-name. Choose 'request-logger' or 'books-logger'.", statusCode: 400);
+});
+
+// PUT /logs/level
+app.MapPut("/logs/level", (string loggerName, string loggerLevel) =>
+{
+    // Validate and parse the incoming level string
+    if (!Enum.TryParse<Serilog.Events.LogEventLevel>(loggerLevel, true, out var parsedLevel))
+    {
+        return Results.Text("Invalid logger-level. Use ERROR, INFO, or DEBUG.", statusCode: 400);
+    }
+    if (loggerName == "request-logger")
+    {
+        LogManager.RequestLevelSwitch.MinimumLevel = parsedLevel;
+        return Results.Ok(loggerLevel.ToUpper());
+    }
+    else if (loggerName == "books-logger")
+    {
+        LogManager.BooksLevelSwitch.MinimumLevel = parsedLevel;
+        return Results.Ok(loggerLevel.ToUpper());
+    }
+
+    return Results.Text("Invalid logger-name.", statusCode: 400);
 });
 
 app.Run();
