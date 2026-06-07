@@ -1,6 +1,7 @@
 ﻿using KaplatEx3_Server;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
+using System.IO.Pipelines;
 using System.Xml.Linq;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
@@ -33,7 +34,7 @@ app.MapGet("/books/health", () => "OK"); // Health Check: Returns the string OK 
 // Create new book endpoint (POST)
 app.MapPost("/book", (Book newBook, BookStore store) =>
 {
-    Utils.RequestInfoLog("book", "POST", out Stopwatch stopWatch, out int reqNum);
+    Utils.RequestInfoLog("/book", "POST", out Stopwatch stopWatch, out int reqNum);
 
     try
     {
@@ -95,19 +96,32 @@ app.MapGet("/books/total", (
     [FromQuery(Name = "genres")] string? genres,
     BookStore store) =>
 {
-    var parsedGenres = Utils.ParseGenres(genres);
+    Utils.RequestInfoLog("/books/total", "GET", out Stopwatch stopWatch, out int reqNum);
 
-    if (parsedGenres == null && !string.IsNullOrEmpty(genres))
+    try
     {
-        return Results.BadRequest(new { errorMessage = "Invalid genre provided" });
+        var parsedGenres = Utils.ParseGenres(genres);
+
+        if (parsedGenres == null && !string.IsNullOrEmpty(genres))
+        {
+            return Results.BadRequest(new { errorMessage = "Invalid genre provided" });
+        }
+
+        // 2. Get the filtered count from your BookStore logic
+        List<Book> filteredBooks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
+        int filteredBooksCount = filteredBooks.Count();
+
+        // 3. Return the count in the required result envelope
+        string bookInfo = LogManager.FormatLogLine("INFO", $"Total Books found for requested filters is {filteredBooksCount}", reqNum);
+        LogManager.BooksLogger.Information(bookInfo);
+        return Results.Ok(new { result = filteredBooksCount });
+
     }
-
-    // 2. Get the filtered count from your BookStore logic
-    List<Book> filteredBooks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
-    int filteredBooksCount = filteredBooks.Count();
-
-    // 3. Return the count in the required result envelope
-    return Results.Ok(new { result = filteredBooksCount });
+    finally
+    {
+        Utils.RequestDebugLog(stopWatch, reqNum);
+    }
+    
 });
 
 // GET books data endpoint
@@ -120,79 +134,160 @@ app.MapGet("/books", (
     [FromQuery(Name = "genres")] string? genres,
     BookStore store) =>
 {
-    var parsedGenres = Utils.ParseGenres(genres);
+    Utils.RequestInfoLog("/books", "GET", out Stopwatch stopWatch, out int reqNum);
 
-    if (parsedGenres == null && !string.IsNullOrEmpty(genres))
+    try
     {
-        return Results.BadRequest(new { errorMessage = "Invalid genre provided" });
+        var parsedGenres = Utils.ParseGenres(genres);
+
+        if (parsedGenres == null && !string.IsNullOrEmpty(genres))
+        {
+            return Results.BadRequest(new { errorMessage = "Invalid genre provided" });
+        }
+
+        // 2. Get the filtered count from your BookStore logic
+        List<Book> filteredBooks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
+        int filteredBooksCount = filteredBooks.Count();
+
+        // 3. Return the list of books in the required result envelope
+        string bookInfo = LogManager.FormatLogLine("INFO", $"Total Books found for requested filters is {filteredBooksCount}", reqNum);
+        LogManager.BooksLogger.Information(bookInfo);
+        return Results.Ok(new { result = filteredBooks });
     }
-
-    // 2. Get the filtered count from your BookStore logic
-    List<Book> filteredBooks = store.GetFilteredBooks(author, pbt, plt, ybt, ylt, parsedGenres);
-    //int filteredBooksCount = filteredBokks.Count();
-
-    // 3. Return the count in the required result envelope
-    return Results.Ok(new { result = filteredBooks });
+    finally
+    {
+        Utils.RequestDebugLog(stopWatch, reqNum);
+    }
+    
 });
 
 // GET single book data endpoint
 app.MapGet("/book", (int id, BookStore store) =>
 {
-    var book = store.GetBookById(id);
+    Utils.RequestInfoLog("/book", "GET", out Stopwatch stopWatch, out int reqNum);
 
-    // In case the book id doesn't exist
-    if (book == null)
+    try
     {
-        return Results.NotFound(new { errorMessage = $"Error: no such Book with id {id}" });
-    }
+        var book = store.GetBookById(id);
 
-    // Success: Returns the book object directly as JSON
-    return Results.Ok(new { result = book });
+        // In case the book id doesn't exist
+        if (book == null)
+        {
+            string errorText = $"no such Book with id {id}";
+            string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
+            LogManager.BooksLogger.Error(errorLog);
+            return Results.NotFound(new { errorMessage = errorText });
+        }
+
+        // Success: Returns the book object directly as JSON
+        string bookDebug = LogManager.FormatLogLine("DEBUG", $"Fetching book id {id} details", reqNum);
+        LogManager.BooksLogger.Debug(bookDebug);
+        return Results.Ok(new { result = book });
+    }
+    finally
+    {
+        Utils.RequestDebugLog(stopWatch, reqNum);
+    }
+    
 });
 
 app.MapPut("/book", (int id, int price, BookStore store) =>
 {
-    int oldPrice = store.UpdateBookPrice(id, price);
+    Utils.RequestInfoLog("/book", "PUT", out Stopwatch stopWatch, out int reqNum);
 
-    if (oldPrice == -1)
+    try
     {
-        return Results.NotFound(new { errorMessage = $"Error: no such Book with id {id}" });
-    }
+        int oldPrice = store.UpdateBookPrice(id, price);
 
-    if (oldPrice == -2)
+        if (oldPrice == -1)
+        {
+            string errorText = $"no such Book with id {id}";
+            string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
+            LogManager.BooksLogger.Error(errorLog);
+
+            return Results.NotFound(new { errorMessage = errorText });
+        }
+
+        if (oldPrice == -2)
+        {
+            string errorText = $"price update for Book {id} must be a positive integer";
+            string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
+            LogManager.BooksLogger.Error(errorLog);
+
+            return Results.Conflict(new { errorMessage = errorText });
+        }
+
+        string updateInfo = LogManager.FormatLogLine("INFO", $"Update Book id [{id}] price to {price}", reqNum);
+        LogManager.BooksLogger.Information(updateInfo);
+
+        string bookDebug = LogManager.FormatLogLine("DEBUG", $"Book [{store.GetBookById(id).title}] price change: {oldPrice} --> {price}", reqNum);
+        LogManager.BooksLogger.Debug(bookDebug);
+
+        return Results.Ok(new { result = oldPrice });
+    }
+    finally
     {
-        return Results.Conflict(new { errorMessage = $"Error: price update for Book {id} must be a positive integer" });
+        Utils.RequestDebugLog(stopWatch, reqNum);
     }
-
-    return Results.Ok(new { result = oldPrice });
+    
 });
 
 app.MapDelete("/book", (int id, BookStore store) =>
 {
-    int remainingCount = store.DeleteBookFromInventory(id);
-
-    if (remainingCount == -1)
+    Utils.RequestInfoLog("/book", "DELETE", out Stopwatch stopWatch, out int reqNum);
+    try
     {
-        return Results.NotFound(new { errorMessage = $"Error: no such book with id {id}" });
-    }
+        string deletedBookTitle = store.GetBookById(id).title;
+        int remainingCount = store.DeleteBookFromInventory(id);
 
-    return Results.Ok(new { result = remainingCount });
+        if (remainingCount == -1)
+        {
+            string errorText = $"no such Book with id {id}";
+            string errorLog = LogManager.FormatLogLine("ERROR", errorText, reqNum);
+            LogManager.BooksLogger.Error(errorLog);
+
+            return Results.NotFound(new { errorMessage = $"Error: no such book with id {id}" });
+        }
+
+        string deleteInfo = LogManager.FormatLogLine("INFO", $"Removing book [{deletedBookTitle}]", reqNum);
+        LogManager.BooksLogger.Information(deleteInfo);
+
+        string bookDebug = LogManager.FormatLogLine("DEBUG", $"After removing book [{deletedBookTitle}] id: [{id}] there are {remainingCount} books in the system", reqNum);
+        LogManager.BooksLogger.Debug(bookDebug);
+
+        return Results.Ok(new { result = remainingCount });
+    }
+    finally
+    {
+        Utils.RequestDebugLog(stopWatch, reqNum);
+    }
 });
 
 // GET /logs/level
 app.MapGet("/logs/level", ([FromQuery(Name = "logger-name")] string loggerName) =>
 {
-    if (loggerName == "request-logger")
-    {
-        return Results.Ok(LogManager.RequestLevelSwitch.MinimumLevel.ToString().ToUpper());
-    }
-    if (loggerName == "books-logger")
-    {
-        return Results.Ok(LogManager.BooksLevelSwitch.MinimumLevel.ToString().ToUpper());
-    }
+    Utils.RequestInfoLog("/logs/level", "GET", out Stopwatch stopWatch, out int reqNum);
 
-    // Return 400 Bad Request if the logger name is invalid
-    return Results.Text("Invalid logger-name. Choose 'request-logger' or 'books-logger'.", statusCode: 400);
+    try
+    {
+        if (loggerName == "request-logger")
+        {
+            return Results.Ok(LogManager.RequestLevelSwitch.MinimumLevel.ToString().ToUpper());
+        }
+        if (loggerName == "books-logger")
+        {
+            return Results.Ok(LogManager.BooksLevelSwitch.MinimumLevel.ToString().ToUpper());
+        }
+
+        // Return 400 Bad Request if the logger name is invalid
+
+        return Results.BadRequest(new { errorMessage = "Invalid logger-name. Choose 'request-logger' or 'books-logger'." });
+    }
+    finally
+    {
+        Utils.RequestDebugLog(stopWatch, reqNum);
+    }
+    
 });
 
 // PUT /logs/level
@@ -200,23 +295,31 @@ app.MapPut("/logs/level", (
     [FromQuery(Name = "logger-name")] string loggerName,
     [FromQuery(Name = "logger-level")] string loggerLevel) =>
 {
-    // Validate and parse the incoming level string
-    if (!Enum.TryParse<Serilog.Events.LogEventLevel>(loggerLevel, true, out var parsedLevel))
+    Utils.RequestInfoLog("/logs/level", "PUT", out Stopwatch stopWatch, out int reqNum);
+    try
     {
-        return Results.Text("Invalid logger-level. Use ERROR, INFO, or DEBUG.", statusCode: 400);
-    }
-    if (loggerName == "request-logger")
-    {
-        LogManager.RequestLevelSwitch.MinimumLevel = parsedLevel;
-        return Results.Ok(loggerLevel.ToUpper());
-    }
-    else if (loggerName == "books-logger")
-    {
-        LogManager.BooksLevelSwitch.MinimumLevel = parsedLevel;
-        return Results.Ok(loggerLevel.ToUpper());
-    }
+        // Validate and parse the incoming level string
+        if (!Enum.TryParse<Serilog.Events.LogEventLevel>(loggerLevel, true, out var parsedLevel))
+        {
+            return Results.BadRequest(new { errorMessage = "Invalid logger-level. Use ERROR, INFO, or DEBUG." });
+        }
+        if (loggerName == "request-logger")
+        {
+            LogManager.RequestLevelSwitch.MinimumLevel = parsedLevel;
+            return Results.Ok(loggerLevel.ToUpper());
+        }
+        else if (loggerName == "books-logger")
+        {
+            LogManager.BooksLevelSwitch.MinimumLevel = parsedLevel;
+            return Results.Ok(loggerLevel.ToUpper());
+        }
 
-    return Results.Text("Invalid logger-name.", statusCode: 400);
+        return Results.BadRequest(new { errorMessage = "Invalid logger-name." });
+    }
+    finally
+    {
+        Utils.RequestDebugLog(stopWatch, reqNum);
+    }
 });
 
 app.Run();

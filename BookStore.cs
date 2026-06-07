@@ -148,7 +148,7 @@ namespace KaplatEx3_Server
             return this._inventory.Count;
         }
 
-        internal int GetNextId()
+        public int GetNextId()
         {
             return this._nextId;
         }

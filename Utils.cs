@@ -31,11 +31,11 @@ namespace KaplatEx3_Server
             return parsedGenres;
         }
 
-        public static void RequestInfoLog(string i_Endpoint, string i_Method, out Stopwatch o_Stopwatch, out int o_ReqNum)
+        public static void RequestInfoLog(string i_Resource, string i_Method, out Stopwatch o_Stopwatch, out int o_ReqNum)
         {
             o_ReqNum = LogManager.IncrementRequestCounter();
             o_Stopwatch = System.Diagnostics.Stopwatch.StartNew();
-            string reqInfo = LogManager.FormatLogLine("INFO", $"Incoming request | #{o_ReqNum} | resource: /{i_Endpoint} | HTTP Verb {i_Method}", o_ReqNum);
+            string reqInfo = LogManager.FormatLogLine("INFO", $"Incoming request | resource: {i_Resource} | HTTP Verb {i_Method.ToUpper()}", o_ReqNum);
             LogManager.RequestLogger.Information(reqInfo);
         }
 
