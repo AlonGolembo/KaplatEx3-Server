@@ -1,5 +1,6 @@
 ﻿using KaplatEx3_Server;
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
 using System.Xml.Linq;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
@@ -32,10 +33,7 @@ app.MapGet("/books/health", () => "OK"); // Health Check: Returns the string OK 
 // Create new book endpoint (POST)
 app.MapPost("/book", (Book newBook, BookStore store) =>
 {
-    int reqNum = LogManager.IncrementRequestCounter();
-    var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-    string reqInfo = LogManager.FormatLogLine("INFO", $"Incoming request | #{reqNum} | resource: /book | HTTP Verb POST", reqNum);
-    LogManager.RequestLogger.Information(reqInfo);
+    Utils.RequestInfoLog("book", "POST", out Stopwatch stopWatch, out int reqNum);
 
     try
     {
@@ -82,9 +80,7 @@ app.MapPost("/book", (Book newBook, BookStore store) =>
     }
     finally
     {
-        stopwatch.Stop();
-        string reqDebug = LogManager.FormatLogLine("DEBUG", $"request #{reqNum} duration: {stopwatch.ElapsedMilliseconds}ms", reqNum);
-        LogManager.RequestLogger.Debug(reqDebug);
+        Utils.RequestDebugLog(stopWatch, reqNum);
     }
     
 });
