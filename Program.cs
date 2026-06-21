@@ -13,10 +13,10 @@ LogManager.Initialize();
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.ListenLocalhost(8574);
+    options.ListenAnyIP(8574);
 });
 
-builder.WebHost.UseUrls("http://localhost:8574");
+builder.WebHost.UseUrls("http://0.0.0.0:8574");
 
 builder.Services.AddSingleton<BookStore>();
 
