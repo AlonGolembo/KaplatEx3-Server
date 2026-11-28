@@ -17,5 +17,7 @@ namespace KaplatEx3_Server.Repositories
         Task DeleteAsync(int id);
 
         Task<int> GetMaxIdAsync();
+
+        Task<int> GetCountAsync();
     }
 }

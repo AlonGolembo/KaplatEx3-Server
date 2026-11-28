@@ -100,5 +100,10 @@ namespace KaplatEx3_Server.Repositories
         {
             return await _db.Books.AnyAsync() ? await _db.Books.MaxAsync(b => b.id) : 0;
         }
+
+        public async Task<int> GetCountAsync()
+        {
+            return await _db.Books.CountAsync();
+        }
     }
 }

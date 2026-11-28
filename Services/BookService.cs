@@ -16,6 +16,8 @@ namespace KaplatEx3_Server.Services
             _idCounter = idCounter;
         }
 
+        // Public methods used by endpoints
+
         public async Task<int> AddBookAsync(Book newBook)
         {
             if (await IsTitleDuplicated(newBook.title))
@@ -47,6 +49,54 @@ namespace KaplatEx3_Server.Services
             return newBook.id; // Return the assigned ID
         }
 
+        public async Task<Book?> GetBookByIdAsync(int id, PersistenceMethod method)
+        {
+            return await SelectRepository(method).GetByIdAsync(id);
+        }
+
+        public async Task<List<Book>> GetFilteredBooksAsync(string? author, int? priceBiggerThan, int? priceLessThan,
+            int? yearBiggerThan, int? yearLessThan, List<Genre>? genres, PersistenceMethod method)
+        {
+            return await SelectRepository(method).GetFilteredAsync(author, priceBiggerThan, priceLessThan, yearBiggerThan, yearLessThan, genres);
+        }
+
+        public async Task<int> UpdateBookPriceAsync(int id, int newPrice, PersistenceMethod method)
+        {
+            if (!await IsBookInDB(id, method))
+            {
+                return -1;
+            }
+
+            if(!IsPricePositive(newPrice))
+            {
+                return -2;
+            }
+
+            var book = await SelectRepository(method).GetByIdAsync(id);
+            var oldPrice = book.price;
+            await SelectRepository(method).UpdatePriceAsync(id, newPrice);
+
+            return oldPrice;
+        }
+
+        public async Task<int> DeleteBookFromDBAsync(int id, PersistenceMethod method)
+        {
+            if (!await IsBookInDB(id, method))
+            {
+                return -1;
+            }
+
+            await SelectRepository(method).DeleteAsync(id);
+            return await GetBooksCountAsync(method);
+        }
+
+        public async Task<int> GetBooksCountAsync(PersistenceMethod method)
+        {
+            return await SelectRepository(method).GetCountAsync();
+        }
+
+        // Private helper methods
+
         private bool IsYearValid(int year)
         {
             return 1940 <= year && year <= 2100;
@@ -60,6 +110,16 @@ namespace KaplatEx3_Server.Services
         private async Task<bool> IsTitleDuplicated(string title)
         {
             return (await _postgresRepository.ExistsByTitleAsync(title));
+        }
+
+        private async Task<bool> IsBookInDB(int id, PersistenceMethod method)
+        {
+            return await SelectRepository(method).GetByIdAsync(id) != null;
+        }
+
+        private IBookRepository SelectRepository(PersistenceMethod method)
+        {
+            return method == PersistenceMethod.POSTGRES ? _postgresRepository : _mongoRepository;
         }
     }
 }
