@@ -5,7 +5,6 @@ namespace KaplatEx3_Server.Services
     public class IdCounter
     {
         private int _maxId;
-
         public void Initialize(int startValue)
         {
             _maxId = startValue;
