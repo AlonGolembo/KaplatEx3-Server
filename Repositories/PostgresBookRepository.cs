@@ -78,9 +78,7 @@ namespace KaplatEx3_Server.Repositories
         // Checks if a book with given title exists in the DB
         public async Task<bool> ExistsByTitleAsync(string title)
         {
-            IQueryable<Book> query = _db.Books.AsNoTracking();
-            List<Book> books = await query.ToListAsync();
-            return books.Exists(b => b.title == title);
+            return await _db.Books.AnyAsync(b => b.title.ToLower() == title.ToLower());
         }
 
         // Updates the price of the book with the given ID
